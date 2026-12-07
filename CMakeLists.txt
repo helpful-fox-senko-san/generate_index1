@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8.12)
+cmake_minimum_required(VERSION 3.10)
 
 project(generate_index1 LANGUAGES C)
 
@@ -12,7 +12,7 @@ add_executable(generate_index1
 	thirdparty/crc32.h
 	thirdparty/sha1.c
 	thirdparty/sha1.h
-	_dtbench.c
+	_ecbench.c
 	hash.c
 	hash.h
 	hashlist_db.c

@@ -23,6 +23,10 @@ static int out_indexType;
 
 static int totalGenerated = 0;
 
+static inline unsigned int my_umin(unsigned int a, unsigned int b) {
+	return (a < b) ? a : b;
+}
+
 _Bool do_input(const char* in_filename)
 {
 	FILE* fh = fopen(in_filename, "rb");
@@ -56,7 +60,7 @@ _Bool do_input(const char* in_filename)
 		for (int i = 0; i < numRecords; i += numRecordsRead)
 		{
 			Index2PathIndexRecord records[1024];
-			size_t readSize = sizeof(Index2PathIndexRecord) * umin(numRecords - i, sizeof(records) / sizeof(Index2PathIndexRecord));
+			size_t readSize = sizeof(Index2PathIndexRecord) * my_umin(numRecords - i, sizeof(records) / sizeof(Index2PathIndexRecord));
 			result = fread(&records[0], 1, readSize, fh);
 			my_assert_f(result == readSize, "Failed to read from input at 0x%x\n", (unsigned)ftell(fh));
 
@@ -87,7 +91,7 @@ _Bool do_input(const char* in_filename)
 		for (int i = 0; i < numRecords; i += numRecordsRead)
 		{
 			Index1PathIndexRecord records[512];
-			size_t readSize = sizeof(Index1PathIndexRecord) * umin(numRecords - i, sizeof(records) / sizeof(Index1PathIndexRecord));
+			size_t readSize = sizeof(Index1PathIndexRecord) * my_umin(numRecords - i, sizeof(records) / sizeof(Index1PathIndexRecord));
 			result = fread(&records[0], 1, readSize, fh);
 			my_assert_f(result == readSize, "Failed to read from input at 0x%x\n", (unsigned)ftell(fh));
 
@@ -167,7 +171,7 @@ _Bool do_output(const char* out_filename)
 	return 1;
 }
 
-extern int dtBenchCollisionResolver(uint32_t indexId, HashlistRecord* first, HashlistRecord* second);
+extern int ecBenchCollisionResolver(uint32_t indexId, HashlistRecord* first, HashlistRecord* second);
 
 void try_convert(uint32_t indexId)
 {
@@ -176,8 +180,12 @@ void try_convert(uint32_t indexId)
 
 	const char* ex = "ffxiv";
 
+	if ((indexId & 0x00FF00) == 0x0400)
+		ex = "ex4";
 	if ((indexId & 0x00FF00) == 0x0500)
 		ex = "ex5";
+	if ((indexId & 0x00FF00) == 0x0600)
+		ex = "ex6";
 
 	sprintf(in_filename, "sqpack/%s/%06x.win32.index2", ex, indexId);
 	sprintf(out_filename, "sqpack/%s/%06x.win32.index", ex, indexId);
@@ -224,7 +232,7 @@ void cleanup()
 	collisionsCount = 0;
 }
 
-#define DUMMY_VER "9999.05.00.0000.0002"
+#define DUMMY_VER "9999.06.00.0000.0002"
 #define DUMMY_VER_LEN (sizeof DUMMY_VER - 1)
 
 int main(int argc, char** argv)
@@ -263,10 +271,10 @@ int main(int argc, char** argv)
 	if (!db_load_all_paths())
 		return EXIT_FAILURE;
 
-	// Hard-coded dawntrail benchmark resolutions for path hashes
-	collisionResolver = dtBenchCollisionResolver;
+	// Hard-coded evercold benchmark resolutions for path hashes
+	collisionResolver = ecBenchCollisionResolver;
 
-	// Hard-coded dawntrail benchmark file list
+	// Hard-coded evercold benchmark file list
 	for (int i = 0x00; i <= 0x13; ++i)
 	{
 		// These files don't exist
@@ -277,7 +285,11 @@ int main(int argc, char** argv)
 		cleanup();
 	}
 
-	try_convert(0x020502); // ex5/020502.win32.index2
+	try_convert(0x030400); // ex4/030400.win32.index2
+	try_convert(0x020508); // ex5/020508.win32.index2
+	try_convert(0x030500); // ex5/030500.win32.index2
+	try_convert(0x020601); // ex6/020601.win32.index2
+	try_convert(0x020602); // ex6/020602.win32.index2
 	cleanup();
 
 	printf("Total: Generated %d index entries.\n\n", totalGenerated);
